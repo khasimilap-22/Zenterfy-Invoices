@@ -177,8 +177,8 @@ export default function App() {
   return (
     <div className="min-h-screen bg-gray-100 p-4 md:p-8 font-sans">
       {/* Main Invoice Editor */}
-      <div className="max-w-[210mm] mx-auto bg-white shadow-2xl print:shadow-none print:m-0" id="invoice-container">
-        <div className="p-8 border-2 border-black m-4 print:m-0" ref={printRef}>
+      <div className="max-w-[210mm] mx-auto bg-white shadow-2xl print:shadow-none print:m-0 my-12 print:my-0" id="invoice-container">
+        <div className="p-8 border-2 border-black m-4 print:m-0 print:border-0" ref={printRef}>
           {/* Header */}
           <div className="flex justify-between items-start mb-6">
             <div className="text-sm font-bold">GSTIN : 24CMAPK3117Q1ZZ</div>
@@ -186,7 +186,7 @@ export default function App() {
           </div>
 
           <div className="text-center mb-8">
-            <h1 className="text-4xl font-black tracking-wider mb-2">SK ENTERPRISE</h1>
+            <h1 className="text-4xl font-semibold tracking-wider mb-2">SK ENTERPRISE</h1>
             <p className="text-sm">Shop No 28, Shiv Om Circle, Golden Point, Dared, Phase III, Dared, Jamnagar</p>
           </div>
 
@@ -332,9 +332,9 @@ export default function App() {
                     </td>
                   </tr>
                 ))}
-                <tr className="bg-gray-50 font-bold">
-                  <td colSpan={8} className="border-r border-black p-2 text-right uppercase tracking-wider">Sub Total</td>
-                  <td className="p-2 text-right">{totals.subTotal.toFixed(2)}</td>
+                <tr className="bg-gray-50 font-bold border-t border-black">
+                  <td colSpan={8} className="border-r border-black p-2 text-right uppercase tracking-wider whitespace-nowrap">Sub Total</td>
+                  <td className="p-2 text-right w-24">{totals.subTotal.toFixed(2)}</td>
                 </tr>
               </tbody>
             </table>
