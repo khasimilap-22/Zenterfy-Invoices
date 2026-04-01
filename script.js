@@ -32,36 +32,31 @@ let currentInvoice = {
     roundOff: true
 };
 
-let register = JSON.parse(localStorage.getItem('invoice_register')) || [];
+let register = [];
+try {
+    register = JSON.parse(localStorage.getItem('invoice_register')) || [];
+} catch (e) {
+    console.error('Failed to load register from localStorage', e);
+    register = [];
+}
 let deleteId = null;
 
-// --- DOM Elements ---
-const itemsBody = document.getElementById('items-body');
-const billToInput = document.getElementById('billTo');
-const gstinNumberInput = document.getElementById('gstinNumber');
-const addressInput = document.getElementById('address');
-const billNumberInput = document.getElementById('billNumber');
-const datedInput = document.getElementById('dated');
-const purchaseOrderInput = document.getElementById('purchaseOrder');
+// --- DOM Elements Cache ---
+const elements = {};
 
-const totalQtyEl = document.getElementById('total-qty');
-const totalCgstEl = document.getElementById('total-cgst');
-const totalSgstEl = document.getElementById('total-sgst');
-const subTotalEl = document.getElementById('sub-total');
-const roundOffRow = document.getElementById('round-off-row');
-const roundOffValueEl = document.getElementById('round-off-value');
-const grandTotalEl = document.getElementById('grand-total');
-const grandTotalWordsEl = document.getElementById('grand-total-words');
-
-const hsnSummaryContainer = document.getElementById('hsn-summary-container');
-const hsnSummaryBody = document.getElementById('hsn-summary-body');
-const hsnTotalCgstEl = document.getElementById('hsn-total-cgst');
-const hsnTotalSgstEl = document.getElementById('hsn-total-sgst');
-const hsnTotalTaxEl = document.getElementById('hsn-total-tax');
-
-const registerModal = document.getElementById('register-modal');
-const registerContent = document.getElementById('register-content');
-const deleteModal = document.getElementById('delete-modal');
+function getElements() {
+    const ids = [
+        'items-body', 'billTo', 'gstinNumber', 'address', 'billNumber', 'dated', 'purchaseOrder',
+        'total-qty', 'total-cgst', 'total-sgst', 'sub-total', 'round-off-row', 'round-off-value',
+        'grand-total', 'grand-total-words', 'hsn-summary-container', 'hsn-summary-body',
+        'hsn-total-cgst', 'hsn-total-sgst', 'hsn-total-tax', 'register-modal', 'register-content',
+        'delete-modal', 'add-row-btn', 'print-btn', 'save-btn', 'toggle-roundoff-btn',
+        'reset-btn', 'show-register-btn', 'close-register-btn', 'cancel-delete-btn', 'confirm-delete-btn'
+    ];
+    ids.forEach(id => {
+        elements[id] = document.getElementById(id);
+    });
+}
 
 // --- Functions ---
 
@@ -81,7 +76,8 @@ function createInitialItems() {
 }
 
 function renderItems() {
-    itemsBody.innerHTML = '';
+    if (!elements['items-body']) return;
+    elements['items-body'].innerHTML = '';
     currentInvoice.items.forEach((item, index) => {
         const tr = document.createElement('tr');
         tr.className = 'border-b border-black h-8';
@@ -108,7 +104,7 @@ function renderItems() {
             <td class="border-r border-black p-1 text-right sgst-cell">${item.sgstRate.toFixed(2)}</td>
             <td class="p-1 text-right font-medium amount-cell">${item.amount.toFixed(2)}</td>
         `;
-        itemsBody.appendChild(tr);
+        elements['items-body'].appendChild(tr);
     });
     attachItemListeners();
     calculateTotals();
@@ -139,6 +135,7 @@ function attachItemListeners() {
 
 function updateItem(index, field, value) {
     const item = currentInvoice.items[index];
+    if (!item) return;
     item[field] = value;
 
     if (field === 'rate' || field === 'qty' || field === 'taxRate') {
@@ -152,10 +149,12 @@ function updateItem(index, field, value) {
         item.sgstRate = (baseAmount * (taxRate / 2)) / 100;
 
         // Update cells directly for performance
-        const row = itemsBody.children[index];
-        row.querySelector('.cgst-cell').textContent = item.cgstRate.toFixed(2);
-        row.querySelector('.sgst-cell').textContent = item.sgstRate.toFixed(2);
-        row.querySelector('.amount-cell').textContent = item.amount.toFixed(2);
+        const row = elements['items-body'].children[index];
+        if (row) {
+            row.querySelector('.cgst-cell').textContent = item.cgstRate.toFixed(2);
+            row.querySelector('.sgst-cell').textContent = item.sgstRate.toFixed(2);
+            row.querySelector('.amount-cell').textContent = item.amount.toFixed(2);
+        }
     }
     calculateTotals();
 }
@@ -182,20 +181,22 @@ function calculateTotals() {
     }
 
     // Update UI
-    totalQtyEl.textContent = totalQty;
-    totalCgstEl.textContent = cgstTotal.toFixed(2);
-    totalSgstEl.textContent = sgstTotal.toFixed(2);
-    subTotalEl.textContent = subTotal.toFixed(2);
+    if (elements['total-qty']) elements['total-qty'].textContent = totalQty;
+    if (elements['total-cgst']) elements['total-cgst'].textContent = cgstTotal.toFixed(2);
+    if (elements['total-sgst']) elements['total-sgst'].textContent = sgstTotal.toFixed(2);
+    if (elements['sub-total']) elements['sub-total'].textContent = subTotal.toFixed(2);
 
-    if (currentInvoice.roundOff && Math.abs(roundOffValue) > 0.001) {
-        roundOffRow.classList.remove('hidden');
-        roundOffValueEl.textContent = roundOffValue.toFixed(2);
-    } else {
-        roundOffRow.classList.add('hidden');
+    if (elements['round-off-row']) {
+        if (currentInvoice.roundOff && Math.abs(roundOffValue) > 0.001) {
+            elements['round-off-row'].classList.remove('hidden');
+            if (elements['round-off-value']) elements['round-off-value'].textContent = roundOffValue.toFixed(2);
+        } else {
+            elements['round-off-row'].classList.add('hidden');
+        }
     }
 
-    grandTotalEl.textContent = grandTotal.toFixed(2);
-    grandTotalWordsEl.textContent = numberToWords(Math.round(grandTotal));
+    if (elements['grand-total']) elements['grand-total'].textContent = grandTotal.toFixed(2);
+    if (elements['grand-total-words']) elements['grand-total-words'].textContent = numberToWords(Math.round(grandTotal));
 
     // HSN Summary
     const hsnSummaryMap = new Map();
@@ -210,28 +211,30 @@ function calculateTotals() {
     });
 
     if (hsnSummaryMap.size > 0) {
-        hsnSummaryContainer.classList.remove('hidden');
-        hsnSummaryBody.innerHTML = '';
-        let hsnCgst = 0, hsnSgst = 0, hsnTotal = 0;
-        hsnSummaryMap.forEach((values, hsn) => {
-            const tr = document.createElement('tr');
-            tr.className = 'border-b border-black last:border-b-0';
-            tr.innerHTML = `
-                <td class="border-r border-black p-1 text-center">${hsn}</td>
-                <td class="border-r border-black p-1 text-right">${values.cgst.toFixed(2)}</td>
-                <td class="border-r border-black p-1 text-right">${values.sgst.toFixed(2)}</td>
-                <td class="p-1 text-right">${values.total.toFixed(2)}</td>
-            `;
-            hsnSummaryBody.appendChild(tr);
-            hsnCgst += values.cgst;
-            hsnSgst += values.sgst;
-            hsnTotal += values.total;
-        });
-        hsnTotalCgstEl.textContent = hsnCgst.toFixed(2);
-        hsnTotalSgstEl.textContent = hsnSgst.toFixed(2);
-        hsnTotalTaxEl.textContent = hsnTotal.toFixed(2);
+        if (elements['hsn-summary-container']) elements['hsn-summary-container'].classList.remove('hidden');
+        if (elements['hsn-summary-body']) {
+            elements['hsn-summary-body'].innerHTML = '';
+            let hsnCgst = 0, hsnSgst = 0, hsnTotal = 0;
+            hsnSummaryMap.forEach((values, hsn) => {
+                const tr = document.createElement('tr');
+                tr.className = 'border-b border-black last:border-b-0';
+                tr.innerHTML = `
+                    <td class="border-r border-black p-1 text-center">${hsn}</td>
+                    <td class="border-r border-black p-1 text-right">${values.cgst.toFixed(2)}</td>
+                    <td class="border-r border-black p-1 text-right">${values.sgst.toFixed(2)}</td>
+                    <td class="p-1 text-right">${values.total.toFixed(2)}</td>
+                `;
+                elements['hsn-summary-body'].appendChild(tr);
+                hsnCgst += values.cgst;
+                hsnSgst += values.sgst;
+                hsnTotal += values.total;
+            });
+            if (elements['hsn-total-cgst']) elements['hsn-total-cgst'].textContent = hsnCgst.toFixed(2);
+            if (elements['hsn-total-sgst']) elements['hsn-total-sgst'].textContent = hsnSgst.toFixed(2);
+            if (elements['hsn-total-tax']) elements['hsn-total-tax'].textContent = hsnTotal.toFixed(2);
+        }
     } else {
-        hsnSummaryContainer.classList.add('hidden');
+        if (elements['hsn-summary-container']) elements['hsn-summary-container'].classList.add('hidden');
     }
 }
 
@@ -253,7 +256,7 @@ function handleSave() {
         if (!isNaN(currentBillNum)) {
             const nextBillNum = (currentBillNum + 1).toString().padStart(currentInvoice.billNumber.length, '0');
             resetForm();
-            billNumberInput.value = nextBillNum;
+            if (elements['billNumber']) elements['billNumber'].value = nextBillNum;
             currentInvoice.billNumber = nextBillNum;
         } else {
             resetForm();
@@ -275,12 +278,10 @@ function resetForm() {
         items: [],
         roundOff: true
     };
-    billToInput.value = '';
-    gstinNumberInput.value = '';
-    addressInput.value = '';
-    billNumberInput.value = '';
-    datedInput.value = '';
-    purchaseOrderInput.value = '';
+    const fields = ['billTo', 'gstinNumber', 'address', 'billNumber', 'dated', 'purchaseOrder'];
+    fields.forEach(f => {
+        if (elements[f]) elements[f].value = '';
+    });
     createInitialItems();
     renderItems();
 }
@@ -302,13 +303,14 @@ function handleAddRow() {
 }
 
 function showRegister() {
-    registerModal.classList.remove('hidden');
+    if (elements['register-modal']) elements['register-modal'].classList.remove('hidden');
     renderRegister();
 }
 
 function renderRegister() {
+    if (!elements['register-content']) return;
     if (register.length === 0) {
-        registerContent.innerHTML = `
+        elements['register-content'].innerHTML = `
             <div class="text-center py-12 text-gray-400">
                 <p class="text-lg">No invoices saved in register yet.</p>
                 <p class="text-sm">Create an invoice and click save to see it here.</p>
@@ -365,21 +367,19 @@ function renderRegister() {
     });
 
     html += '</tbody></table>';
-    registerContent.innerHTML = html;
+    elements['register-content'].innerHTML = html;
 }
 
 window.editInvoice = (id) => {
     const inv = register.find(i => i.id === id);
     if (inv) {
         currentInvoice = JSON.parse(JSON.stringify(inv));
-        billToInput.value = currentInvoice.billTo;
-        gstinNumberInput.value = currentInvoice.gstinNumber;
-        addressInput.value = currentInvoice.address;
-        billNumberInput.value = currentInvoice.billNumber;
-        datedInput.value = currentInvoice.dated;
-        purchaseOrderInput.value = currentInvoice.purchaseOrder;
+        const fields = ['billTo', 'gstinNumber', 'address', 'billNumber', 'dated', 'purchaseOrder'];
+        fields.forEach(f => {
+            if (elements[f]) elements[f].value = currentInvoice[f] || '';
+        });
         renderItems();
-        registerModal.classList.add('hidden');
+        if (elements['register-modal']) elements['register-modal'].classList.add('hidden');
     }
 };
 
@@ -390,7 +390,7 @@ window.printInvoiceFromRegister = (id) => {
 
 window.confirmDelete = (id) => {
     deleteId = id;
-    deleteModal.classList.remove('hidden');
+    if (elements['delete-modal']) elements['delete-modal'].classList.remove('hidden');
 };
 
 function handleDelete() {
@@ -398,52 +398,73 @@ function handleDelete() {
         register = register.filter(inv => inv.id !== deleteId);
         localStorage.setItem('invoice_register', JSON.stringify(register));
         deleteId = null;
-        deleteModal.classList.add('hidden');
+        if (elements['delete-modal']) elements['delete-modal'].classList.add('hidden');
         renderRegister();
     }
 }
 
-// --- Event Listeners ---
+// --- Initialization ---
 
-billToInput.oninput = (e) => currentInvoice.billTo = e.target.value;
-gstinNumberInput.oninput = (e) => currentInvoice.gstinNumber = e.target.value;
-addressInput.oninput = (e) => currentInvoice.address = e.target.value;
-billNumberInput.oninput = (e) => currentInvoice.billNumber = e.target.value;
-datedInput.oninput = (e) => currentInvoice.dated = e.target.value;
-purchaseOrderInput.oninput = (e) => currentInvoice.purchaseOrder = e.target.value;
-
-document.getElementById('add-row-btn').onclick = handleAddRow;
-document.getElementById('print-btn').onclick = () => window.print();
-document.getElementById('save-btn').onclick = handleSave;
-document.getElementById('toggle-roundoff-btn').onclick = () => {
-    currentInvoice.roundOff = !currentInvoice.roundOff;
-    const btn = document.getElementById('toggle-roundoff-btn');
-    if (currentInvoice.roundOff) {
-        btn.classList.add('bg-orange-600', 'text-white');
-        btn.classList.remove('bg-gray-200', 'text-gray-600');
-    } else {
-        btn.classList.remove('bg-orange-600', 'text-white');
-        btn.classList.add('bg-gray-200', 'text-gray-600');
-    }
-    calculateTotals();
-};
-document.getElementById('reset-btn').onclick = resetForm;
-document.getElementById('show-register-btn').onclick = showRegister;
-document.getElementById('close-register-btn').onclick = () => registerModal.classList.add('hidden');
-document.getElementById('cancel-delete-btn').onclick = () => deleteModal.classList.add('hidden');
-document.getElementById('confirm-delete-btn').onclick = handleDelete;
-
-window.onkeydown = (e) => {
-    if (e.altKey && e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        if (registerModal.classList.contains('hidden')) {
-            showRegister();
-        } else {
-            registerModal.classList.add('hidden');
+function init() {
+    console.log('Invoice App Initializing...');
+    getElements();
+    
+    // Attach Input Listeners
+    const fields = ['billTo', 'gstinNumber', 'address', 'billNumber', 'dated', 'purchaseOrder'];
+    fields.forEach(f => {
+        if (elements[f]) {
+            elements[f].addEventListener('input', (e) => {
+                currentInvoice[f] = e.target.value;
+            });
         }
-    }
-};
+    });
 
-// --- Initial Render ---
-createInitialItems();
-renderItems();
+    // Attach Button Listeners
+    if (elements['add-row-btn']) elements['add-row-btn'].addEventListener('click', handleAddRow);
+    if (elements['print-btn']) elements['print-btn'].addEventListener('click', () => window.print());
+    if (elements['save-btn']) elements['save-btn'].addEventListener('click', handleSave);
+    if (elements['toggle-roundoff-btn']) {
+        elements['toggle-roundoff-btn'].addEventListener('click', () => {
+            currentInvoice.roundOff = !currentInvoice.roundOff;
+            const btn = elements['toggle-roundoff-btn'];
+            if (currentInvoice.roundOff) {
+                btn.classList.add('bg-orange-600', 'text-white');
+                btn.classList.remove('bg-gray-200', 'text-gray-600');
+            } else {
+                btn.classList.remove('bg-orange-600', 'text-white');
+                btn.classList.add('bg-gray-200', 'text-gray-600');
+            }
+            calculateTotals();
+        });
+    }
+    if (elements['reset-btn']) elements['reset-btn'].addEventListener('click', resetForm);
+    if (elements['show-register-btn']) elements['show-register-btn'].addEventListener('click', showRegister);
+    if (elements['close-register-btn']) elements['close-register-btn'].addEventListener('click', () => elements['register-modal'].classList.add('hidden'));
+    if (elements['cancel-delete-btn']) elements['cancel-delete-btn'].addEventListener('click', () => elements['delete-modal'].classList.add('hidden'));
+    if (elements['confirm-delete-btn']) elements['confirm-delete-btn'].addEventListener('click', handleDelete);
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+        if (e.altKey && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            if (elements['register-modal']) {
+                if (elements['register-modal'].classList.contains('hidden')) {
+                    showRegister();
+                } else {
+                    elements['register-modal'].classList.add('hidden');
+                }
+            }
+        }
+    });
+
+    createInitialItems();
+    renderItems();
+    console.log('Invoice App Initialized.');
+}
+
+// Run init when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}
