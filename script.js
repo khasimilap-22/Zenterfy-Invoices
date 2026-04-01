@@ -28,8 +28,7 @@ let currentInvoice = {
     dated: '',
     address: '',
     purchaseOrder: '',
-    items: [],
-    roundOff: true
+    items: []
 };
 
 let register = [];
@@ -50,7 +49,7 @@ function getElements() {
         'total-qty', 'total-cgst', 'total-sgst', 'sub-total', 'round-off-row', 'round-off-value',
         'grand-total', 'grand-total-words', 'hsn-summary-container', 'hsn-summary-body',
         'hsn-total-cgst', 'hsn-total-sgst', 'hsn-total-tax', 'register-modal', 'register-content',
-        'delete-modal', 'add-row-btn', 'print-btn', 'save-btn', 'toggle-roundoff-btn',
+        'delete-modal', 'add-row-btn', 'print-btn', 'save-btn',
         'reset-btn', 'show-register-btn', 'close-register-btn', 'cancel-delete-btn', 'confirm-delete-btn'
     ];
     ids.forEach(id => {
@@ -175,10 +174,8 @@ function calculateTotals() {
     let grandTotal = total;
     let roundOffValue = 0;
 
-    if (currentInvoice.roundOff) {
-        grandTotal = Math.round(total);
-        roundOffValue = grandTotal - total;
-    }
+    grandTotal = Math.round(total);
+    roundOffValue = grandTotal - total;
 
     // Update UI
     if (elements['total-qty']) elements['total-qty'].textContent = totalQty;
@@ -187,12 +184,8 @@ function calculateTotals() {
     if (elements['sub-total']) elements['sub-total'].textContent = subTotal.toFixed(2);
 
     if (elements['round-off-row']) {
-        if (currentInvoice.roundOff) {
-            elements['round-off-row'].classList.remove('hidden');
-            if (elements['round-off-value']) elements['round-off-value'].textContent = roundOffValue.toFixed(2);
-        } else {
-            elements['round-off-row'].classList.add('hidden');
-        }
+        elements['round-off-row'].classList.remove('hidden');
+        if (elements['round-off-value']) elements['round-off-value'].textContent = roundOffValue.toFixed(2);
     }
 
     if (elements['grand-total']) elements['grand-total'].textContent = grandTotal.toFixed(2);
@@ -275,8 +268,7 @@ function resetForm() {
         dated: '',
         address: '',
         purchaseOrder: '',
-        items: [],
-        roundOff: true
+        items: []
     };
     const fields = ['billTo', 'gstinNumber', 'address', 'billNumber', 'dated', 'purchaseOrder'];
     fields.forEach(f => {
@@ -338,7 +330,7 @@ function renderRegister() {
         const cgstTotal = inv.items.reduce((sum, item) => sum + (item.cgstRate || 0), 0);
         const sgstTotal = inv.items.reduce((sum, item) => sum + (item.sgstRate || 0), 0);
         const total = subTotal + cgstTotal + sgstTotal;
-        const grandTotal = inv.roundOff ? Math.round(total) : total;
+        const grandTotal = Math.round(total);
 
         html += `
             <tr class="hover:bg-gray-50 transition-colors group">
@@ -423,20 +415,6 @@ function init() {
     if (elements['add-row-btn']) elements['add-row-btn'].addEventListener('click', handleAddRow);
     if (elements['print-btn']) elements['print-btn'].addEventListener('click', () => window.print());
     if (elements['save-btn']) elements['save-btn'].addEventListener('click', handleSave);
-    if (elements['toggle-roundoff-btn']) {
-        elements['toggle-roundoff-btn'].addEventListener('click', () => {
-            currentInvoice.roundOff = !currentInvoice.roundOff;
-            const btn = elements['toggle-roundoff-btn'];
-            if (currentInvoice.roundOff) {
-                btn.classList.add('bg-orange-600', 'text-white');
-                btn.classList.remove('bg-gray-200', 'text-gray-600');
-            } else {
-                btn.classList.remove('bg-orange-600', 'text-white');
-                btn.classList.add('bg-gray-200', 'text-gray-600');
-            }
-            calculateTotals();
-        });
-    }
     if (elements['reset-btn']) elements['reset-btn'].addEventListener('click', resetForm);
     if (elements['show-register-btn']) elements['show-register-btn'].addEventListener('click', showRegister);
     if (elements['close-register-btn']) elements['close-register-btn'].addEventListener('click', () => elements['register-modal'].classList.add('hidden'));
