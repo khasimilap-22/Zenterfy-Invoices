@@ -175,9 +175,9 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 md:p-8 font-sans">
+    <div className="min-h-screen bg-gray-100 font-sans p-0">
       {/* Main Invoice Editor */}
-      <div className="max-w-[210mm] mx-auto bg-white shadow-2xl print:shadow-none print:m-0 my-12 print:my-0" id="invoice-container">
+      <div className="max-w-[210mm] bg-white print:shadow-none m-[20px] print:m-0" id="invoice-container">
         <div className="p-8 border-2 border-black m-4 print:m-0 print:border-0" ref={printRef}>
           {/* Header */}
           <div className="flex justify-between items-start mb-6">
