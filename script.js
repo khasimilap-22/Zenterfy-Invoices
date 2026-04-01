@@ -187,7 +187,7 @@ function calculateTotals() {
     if (elements['sub-total']) elements['sub-total'].textContent = subTotal.toFixed(2);
 
     if (elements['round-off-row']) {
-        if (currentInvoice.roundOff && Math.abs(roundOffValue) > 0.001) {
+        if (currentInvoice.roundOff) {
             elements['round-off-row'].classList.remove('hidden');
             if (elements['round-off-value']) elements['round-off-value'].textContent = roundOffValue.toFixed(2);
         } else {
