@@ -1,0 +1,93 @@
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 0;
+    }
+    
+    html, body {
+        height: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        background: white !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    /* Hide everything by default */
+    body * {
+        visibility: hidden;
+    }
+
+    /* Show only the invoice container and its children */
+    #invoice-container, #invoice-container * {
+        visibility: visible;
+    }
+
+    #invoice-container {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        background: white !important;
+        display: block !important;
+        overflow: hidden !important;
+    }
+
+    #invoice-container > div#print-area {
+        margin: 20px !important;
+        padding: 10mm !important;
+        height: calc(297mm - 40px) !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        flex-direction: column !important;
+        border: 2px solid black !important;
+        font-family: 'Poppins', sans-serif !important;
+    }
+
+    /* Hide specific elements that shouldn't be in print */
+    .print\:hidden, button, .fixed, .absolute:not(#invoice-container) {
+        display: none !important;
+    }
+
+    /* Ensure inputs and textareas look like plain text in print */
+    input, textarea, select {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        appearance: none !important;
+    }
+
+    /* Ensure table rows don't break across pages */
+    tr {
+        page-break-inside: avoid;
+    }
+}
+
+/* Hide spin buttons for number inputs */
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+input[type=number] {
+    -moz-appearance: textfield;
+}
+
+/* Custom styles for POppins font */
+body {
+    font-family: 'Poppins', sans-serif;
+}
+
+.hidden {
+    display: none !important;
+}
